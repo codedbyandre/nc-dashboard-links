@@ -10,6 +10,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Security
+
+- The admin settings page ships DOMPurify 3.5.1. Versions before 3.5.0 are affected by [GHSA-hrxw-jjj6-2g2j](https://github.com/advisories/GHSA-hrxw-jjj6-2g2j).
+
+### Changed
+
+- Updated the npm and Composer dependencies, including `@nextcloud/vue` 9.15.0 and Vue 3.5.47.
+
 ## 1.2.0 - 2026-11-16
 
 ### Added
