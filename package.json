@@ -9,6 +9,7 @@
   "scripts": {
     "lint": "eslint src",
     "lint:fix": "eslint src --fix",
+    "test": "vitest run",
     "build": "vite --mode production build",
     "dev": "export NODE_ENV=development; vite --mode development build",
     "watch": "export NODE_ENV=development; vite --mode development build --watch"
@@ -28,7 +29,8 @@
     "@nextcloud/vite-config": "^2.4.0",
     "@vue/tsconfig": "^0.9.1",
     "typescript": "^6.0.3",
-    "vite": "^7.3.5"
+    "vite": "^7.3.5",
+    "vitest": "^5.1.2"
   },
   "overrides": {
     "minimatch": "^11.0.10"

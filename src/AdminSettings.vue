@@ -102,13 +102,13 @@
 					<div class="dashboard-links-row-actions">
 						<NcButton
 							variant="tertiary"
-							:disabled="!canMoveUp(index)"
+							:disabled="!canMoveLink(catalog.links, index, -1)"
 							@click="moveRow(index, -1)">
 							{{ t('dashboard_links', 'Move up') }}
 						</NcButton>
 						<NcButton
 							variant="tertiary"
-							:disabled="!canMoveDown(index)"
+							:disabled="!canMoveLink(catalog.links, index, 1)"
 							@click="moveRow(index, 1)">
 							{{ t('dashboard_links', 'Move down') }}
 						</NcButton>
@@ -151,6 +151,7 @@
 </template>
 
 <script setup lang="ts">
+import type { Direction } from './catalogOrder.ts'
 import type { CatalogEnvelope, Category, CoreIconChoice, FieldError, Row } from './types.ts'
 
 import axios from '@nextcloud/axios'
@@ -166,6 +167,7 @@ import NcSettingsSection from '@nextcloud/vue/components/NcSettingsSection'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import IconField from './IconField.vue'
 import { axiosBody, axiosStatus } from './axiosError.ts'
+import { canMoveLink, lastIndexFor, linkIndicesFor, moveLink } from './catalogOrder.ts'
 import { normalizeHttps } from './https.ts'
 
 import '@nextcloud/password-confirmation/style.css'
@@ -212,23 +214,8 @@ onMounted(async () => {
 
 const groups = computed<Group[]>(() => [null, ...catalog.value.categories].map((category) => ({
 	category,
-	linkIndices: linkIndicesFor(category?.id ?? null),
+	linkIndices: linkIndicesFor(catalog.value.links, category?.id ?? null),
 })))
-
-/**
- * Flat-array indices of links in one category group (null = Default).
- *
- * @param categoryId Category id or null for Default
- */
-function linkIndicesFor(categoryId: string | null): number[] {
-	const indices: number[] = []
-	catalog.value.links.forEach((row, index) => {
-		if (row.categoryId === categoryId) {
-			indices.push(index)
-		}
-	})
-	return indices
-}
 
 /**
  * @param value Field value
@@ -392,25 +379,12 @@ function wireEnvelope(envelope: CatalogEnvelope): CatalogEnvelope {
  */
 function addRow(categoryId: string | null): void {
 	const row = mintRow(categoryId)
-	const last = lastIndexFor(categoryId)
+	const last = lastIndexFor(catalog.value.links, categoryId)
 	if (last === -1) {
 		catalog.value.links.push(row)
 		return
 	}
 	catalog.value.links.splice(last + 1, 0, row)
-}
-
-/**
- * @param categoryId Category id or null for Default
- */
-function lastIndexFor(categoryId: string | null): number {
-	let last = -1
-	catalog.value.links.forEach((row, index) => {
-		if (row.categoryId === categoryId) {
-			last = index
-		}
-	})
-	return last
 }
 
 /**
@@ -421,56 +395,13 @@ function removeRow(index: number): void {
 }
 
 /**
- * @param index Row index
- */
-function canMoveUp(index: number): boolean {
-	const row = catalog.value.links[index]
-	if (row === undefined) {
-		return false
-	}
-	const indices = linkIndicesFor(row.categoryId)
-	return indices.indexOf(index) > 0
-}
-
-/**
- * @param index Row index
- */
-function canMoveDown(index: number): boolean {
-	const row = catalog.value.links[index]
-	if (row === undefined) {
-		return false
-	}
-	const indices = linkIndicesFor(row.categoryId)
-	const pos = indices.indexOf(index)
-	return pos >= 0 && pos < indices.length - 1
-}
-
-/**
  * Reorder within the same categoryId group only.
  *
  * @param index Row index
  * @param direction -1 up, 1 down
  */
-function moveRow(index: number, direction: -1 | 1): void {
-	const row = catalog.value.links[index]
-	if (row === undefined) {
-		return
-	}
-	const indices = linkIndicesFor(row.categoryId)
-	const pos = indices.indexOf(index)
-	const swapWith = indices[pos + direction]
-	if (swapWith === undefined) {
-		return
-	}
-	const copy = [...catalog.value.links]
-	const current = copy[index]
-	const other = copy[swapWith]
-	if (current === undefined || other === undefined) {
-		return
-	}
-	copy[index] = other
-	copy[swapWith] = current
-	catalog.value.links = copy
+function moveRow(index: number, direction: Direction): void {
+	catalog.value.links = moveLink(catalog.value.links, index, direction)
 }
 
 /**
