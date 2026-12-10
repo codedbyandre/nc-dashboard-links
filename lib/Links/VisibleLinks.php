@@ -23,7 +23,7 @@ final readonly class VisibleLinks implements \Countable {
 	 * @internal Only Catalog::visible() constructs this type.
 	 */
 	public static function fromEnabled(array $links): self {
-		return new self(array_values($links));
+		return new self($links);
 	}
 
 	public function after(?LinkId $since): self {
@@ -32,7 +32,7 @@ final readonly class VisibleLinks implements \Countable {
 		}
 		foreach ($this->links as $index => $link) {
 			if ($link->id->equals($since)) {
-				return new self(array_values(array_slice($this->links, $index + 1)));
+				return new self(array_slice($this->links, $index + 1));
 			}
 		}
 
@@ -44,7 +44,7 @@ final readonly class VisibleLinks implements \Countable {
 			$limit = 0;
 		}
 
-		return new self(array_values(array_slice($this->links, 0, $limit)));
+		return new self(array_slice($this->links, 0, $limit));
 	}
 
 	public function find(LinkId $id): ?CompanyLink {

@@ -108,6 +108,11 @@ final class IconController extends Controller {
 	 * @throws InvalidLink
 	 */
 	private function uploadedBytes(): string {
+		/**
+		 * IRequest documents an array, but the server returns null when no file was sent.
+		 *
+		 * @var array<array-key, mixed>|null $uploaded
+		 */
 		$uploaded = $this->request->getUploadedFile('icon');
 		if (!is_array($uploaded) || !isset($uploaded['tmp_name']) || !is_string($uploaded['tmp_name'])) {
 			throw new InvalidLink('icon', 'icon upload is missing');

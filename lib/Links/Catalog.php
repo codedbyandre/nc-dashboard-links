@@ -80,8 +80,8 @@ final readonly class Catalog implements \JsonSerializable, \Countable {
 		return new self(
 			$title === '' ? null : $title,
 			$icon,
-			array_values($categories),
-			array_values($links),
+			$categories,
+			$links,
 		);
 	}
 
