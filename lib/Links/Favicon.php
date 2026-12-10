@@ -80,7 +80,7 @@ final class Favicon {
 		if (!is_array($pageParts) || ($pageParts['scheme'] ?? null) !== 'https' || !isset($pageParts['host']) || $pageParts['host'] === '') {
 			return [];
 		}
-		$pageHost = strtolower((string)$pageParts['host']);
+		$pageHost = strtolower($pageParts['host']);
 		if (preg_match_all('/<link\b[^>]*>/i', $html, $matches) !== 1 && ($matches[0] ?? []) === []) {
 			return [];
 		}
@@ -181,7 +181,7 @@ final class Favicon {
 		if (!is_array($parts) || ($parts['scheme'] ?? null) !== 'https') {
 			return null;
 		}
-		$resolvedHost = isset($parts['host']) && is_string($parts['host']) ? strtolower($parts['host']) : '';
+		$resolvedHost = isset($parts['host']) ? strtolower($parts['host']) : '';
 		if ($resolvedHost === '' || $resolvedHost !== $pageHost) {
 			return null;
 		}
@@ -228,7 +228,7 @@ final class Favicon {
 		if (!is_array($parts) || ($parts['scheme'] ?? null) !== 'https') {
 			return null;
 		}
-		if (!isset($parts['host']) || !is_string($parts['host']) || $parts['host'] === '') {
+		if (!isset($parts['host']) || $parts['host'] === '') {
 			return null;
 		}
 		if (isset($parts['user']) || isset($parts['pass'])) {
@@ -284,7 +284,10 @@ final class Favicon {
 		if (strlen($bytes) < 6 || substr($bytes, 0, 4) !== "\x00\x00\x01\x00") {
 			return null;
 		}
-		$count = unpack('v', substr($bytes, 4, 2))[1];
+		$count = self::unsignedLittleEndian('v', substr($bytes, 4, 2));
+		if ($count === null) {
+			return null;
+		}
 		$best = null;
 		for ($i = 0; $i < $count; $i++) {
 			$entry = substr($bytes, 6 + ($i * 16), 16);
@@ -293,8 +296,11 @@ final class Favicon {
 			}
 			$width = ord($entry[0]) ?: 256;
 			$height = ord($entry[1]) ?: 256;
-			$size = unpack('V', substr($entry, 8, 4))[1];
-			$offset = unpack('V', substr($entry, 12, 4))[1];
+			$size = self::unsignedLittleEndian('V', substr($entry, 8, 4));
+			$offset = self::unsignedLittleEndian('V', substr($entry, 12, 4));
+			if ($size === null || $offset === null) {
+				return $best;
+			}
 			$image = substr($bytes, $offset, $size);
 			if (str_starts_with($image, "\x89PNG\r\n\x1a\n")) {
 				return $image;
@@ -312,8 +318,8 @@ final class Favicon {
 		if (!function_exists('imagecreatetruecolor') || strlen($dib) < 40 || $width < 1 || $height < 1) {
 			return null;
 		}
-		$headerSize = unpack('V', substr($dib, 0, 4))[1];
-		if ($headerSize < 40 || strlen($dib) < $headerSize + ($width * $height * 4)) {
+		$headerSize = self::unsignedLittleEndian('V', substr($dib, 0, 4));
+		if ($headerSize === null || $headerSize < 40 || strlen($dib) < $headerSize + ($width * $height * 4)) {
 			return null;
 		}
 		$pixels = substr($dib, $headerSize);
@@ -333,6 +339,9 @@ final class Favicon {
 				}
 				$alpha = 127 - intdiv(ord($row[$offset + 3]) * 127, 255);
 				$color = imagecolorallocatealpha($image, ord($row[$offset + 2]), ord($row[$offset + 1]), ord($row[$offset]), $alpha);
+				if ($color === false) {
+					return null;
+				}
 				imagesetpixel($image, $x, $y, $color);
 			}
 		}
@@ -342,6 +351,16 @@ final class Favicon {
 		imagedestroy($image);
 
 		return is_string($png) && str_starts_with($png, "\x89PNG") ? $png : null;
+	}
+
+	/**
+	 * The unsigned little-endian integer at the start of $bytes: 'v' reads 16 bits, 'V' reads 32 bits.
+	 * Null when unpack() cannot read it.
+	 */
+	private static function unsignedLittleEndian(string $format, string $bytes): ?int {
+		$values = unpack($format, $bytes);
+
+		return is_array($values) && isset($values[1]) && is_int($values[1]) ? $values[1] : null;
 	}
 
 	private function downloadCapped(IClient $client, string $uri, int $redirects = 0): ?string {
@@ -390,7 +409,7 @@ final class Favicon {
 			return $location;
 		}
 		$parts = parse_url($from);
-		if (!is_array($parts) || !isset($parts['host']) || !is_string($parts['host'])) {
+		if (!is_array($parts) || !isset($parts['host'])) {
 			return null;
 		}
 
@@ -446,7 +465,7 @@ final class Favicon {
 
 	private function origin(HttpsUrl $url): string {
 		$parts = parse_url((string)$url);
-		$host = is_array($parts) && isset($parts['host']) && is_string($parts['host']) ? $parts['host'] : $url->host();
+		$host = is_array($parts) && isset($parts['host']) ? $parts['host'] : $url->host();
 		$port = is_array($parts) && isset($parts['port']) ? ':' . $parts['port'] : '';
 
 		return 'https://' . $host . $port;

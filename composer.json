@@ -10,7 +10,8 @@
   "require-dev": {
     "nextcloud/coding-standard": "^1.5",
     "nextcloud/ocp": "dev-stable33",
-    "phpunit/phpunit": "^11.5"
+    "phpunit/phpunit": "^11.5",
+    "vimeo/psalm": "^6"
   },
   "minimum-stability": "dev",
   "prefer-stable": true,
@@ -28,7 +29,8 @@
   "scripts": {
     "test": "phpunit -c phpunit.xml.dist",
     "cs:check": "php-cs-fixer fix --dry-run --diff",
-    "cs:fix": "php-cs-fixer fix"
+    "cs:fix": "php-cs-fixer fix",
+    "psalm": "psalm --no-cache --threads=1"
   },
   "config": {
     "sort-packages": true,
