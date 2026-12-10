@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 André Wiesehoff
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { Category, Row } from './types.ts'
+import type { Category, FieldError, Row } from './types.ts'
 
 import { describe, expect, it } from 'vitest'
 import {
@@ -12,6 +12,7 @@ import {
 	linksInGroupOrder,
 	moveCategory,
 	moveLink,
+	swapCategoryErrors,
 } from './catalogOrder.ts'
 
 /**
@@ -175,5 +176,47 @@ describe('linksInGroupOrder', () => {
 
 		expect(ordered[0]).toBe(links[1])
 		expect(ordered).toHaveLength(links.length)
+	})
+})
+
+describe('swapCategoryErrors', () => {
+	const errors: FieldError[] = [
+		{ index: 0, field: 'category', message: 'Enter a category name.' },
+		{ index: 2, field: 'category', message: 'Enter a category name.' },
+		{ index: 0, field: 'title', message: 'Enter a title.' },
+		{ index: 1, field: 'href', message: 'Enter an https URL.' },
+	]
+
+	it('moves a category error with its category in both directions', () => {
+		expect(swapCategoryErrors(errors, 0, 1)[0]).toEqual({ index: 1, field: 'category', message: 'Enter a category name.' })
+		expect(swapCategoryErrors(errors, 2, 1)[1]).toEqual({ index: 1, field: 'category', message: 'Enter a category name.' })
+	})
+
+	it('moves the error of the other category to the place that was left', () => {
+		const swapped = swapCategoryErrors(errors, 1, 2)
+
+		expect(swapped[1]).toEqual({ index: 1, field: 'category', message: 'Enter a category name.' })
+		expect(swapped[0]).toBe(errors[0])
+	})
+
+	it('keeps the errors of other categories and all link errors', () => {
+		const swapped = swapCategoryErrors(errors, 0, 1)
+
+		expect(swapped[1]).toBe(errors[1])
+		expect(swapped[2]).toBe(errors[2])
+		expect(swapped[3]).toBe(errors[3])
+	})
+
+	it('changes nothing when the category stays at the edge', () => {
+		expect(canMoveCategory(categories, 0, -1)).toBe(false)
+		expect(swapCategoryErrors(errors, 0, 0)).toEqual(errors)
+	})
+
+	it('leaves the input list as it was and returns a new one', () => {
+		const before = errors.map((error) => ({ ...error }))
+		const swapped = swapCategoryErrors(errors, 0, 1)
+
+		expect(errors).toEqual(before)
+		expect(swapped).not.toBe(errors)
 	})
 })
