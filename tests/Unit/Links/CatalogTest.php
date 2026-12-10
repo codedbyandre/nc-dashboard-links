@@ -33,6 +33,7 @@ final class CatalogTest extends TestCase {
 	private const DISABLED_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 	private const UNKNOWN_ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 	private const TOOLS_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+	private const PEOPLE_ID = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
 
 	public function testParseRejectsLegacyLaneKeys(): void {
 		try {
@@ -108,6 +109,28 @@ final class CatalogTest extends TestCase {
 		self::assertSame(
 			['Handbook', 'Intranet', 'Wiki'],
 			array_map(static fn (CompanyLink $link): string => $link->title, $catalog->links()),
+		);
+	}
+
+	public function testParseKeepsCategoryOrder(): void {
+		$catalog = Catalog::parse([
+			'categories' => [
+				['id' => self::PEOPLE_ID, 'title' => 'People'],
+				['id' => self::TOOLS_ID, 'title' => 'Tools'],
+			],
+			'links' => [],
+		]);
+
+		self::assertSame(
+			['People', 'Tools'],
+			array_map(static fn (Category $category): string => $category->title, $catalog->categories()),
+		);
+		self::assertSame(
+			[
+				['id' => self::PEOPLE_ID, 'title' => 'People'],
+				['id' => self::TOOLS_ID, 'title' => 'Tools'],
+			],
+			$catalog->jsonSerialize()['categories'],
 		);
 	}
 
@@ -218,6 +241,29 @@ final class CatalogTest extends TestCase {
 		self::assertNotSame($first->revision(), $renamed->revision());
 		self::assertNotSame($first->revision(), $withCategory->revision());
 		self::assertNotSame($withCategory->revision(), $renamedCategory->revision());
+	}
+
+	public function testRevisionChangesWhenOnlyCategoryOrderChanges(): void {
+		$links = [
+			$this->row(self::INTRANET_ID, 'Intranet', 'https://intranet.example.com/', categoryId: self::TOOLS_ID),
+			$this->row(self::WIKI_ID, 'Wiki', 'https://wiki.example.com/', categoryId: self::PEOPLE_ID),
+		];
+		$toolsFirst = Catalog::parse([
+			'categories' => [
+				['id' => self::TOOLS_ID, 'title' => 'Tools'],
+				['id' => self::PEOPLE_ID, 'title' => 'People'],
+			],
+			'links' => $links,
+		]);
+		$peopleFirst = Catalog::parse([
+			'categories' => [
+				['id' => self::PEOPLE_ID, 'title' => 'People'],
+				['id' => self::TOOLS_ID, 'title' => 'Tools'],
+			],
+			'links' => $links,
+		]);
+
+		self::assertNotSame($toolsFirst->revision(), $peopleFirst->revision());
 	}
 
 	public function testRevisionChangesWhenTitleIconOrNewTabChanges(): void {
@@ -515,6 +561,27 @@ final class CatalogTest extends TestCase {
 		self::assertSame(['', 'Tools'], array_column($sections, 'label'));
 		self::assertSame('Wiki', $sections[0]['links']->links()[0]->title);
 		self::assertSame('Intranet', $sections[1]['links']->links()[0]->title);
+	}
+
+	public function testSectionsFollowCategoryOrderNotLinkOrder(): void {
+		$catalog = Catalog::parse([
+			'categories' => [
+				['id' => self::PEOPLE_ID, 'title' => 'People'],
+				['id' => self::TOOLS_ID, 'title' => 'Tools'],
+			],
+			'links' => [
+				$this->row(self::INTRANET_ID, 'Intranet', 'https://intranet.example.com/', categoryId: self::TOOLS_ID),
+				$this->row(self::WIKI_ID, 'Wiki', 'https://wiki.example.com/', categoryId: self::PEOPLE_ID),
+				$this->row(self::HANDBOOK_ID, 'Handbook', 'https://handbook.example.com/'),
+			],
+		]);
+
+		$sections = $catalog->sections();
+
+		self::assertSame(['', 'People', 'Tools'], array_column($sections, 'label'));
+		self::assertSame('Handbook', $sections[0]['links']->links()[0]->title);
+		self::assertSame('Wiki', $sections[1]['links']->links()[0]->title);
+		self::assertSame('Intranet', $sections[2]['links']->links()[0]->title);
 	}
 
 	public function testHttpsUrlRejectsHttpAndUserinfo(): void {
