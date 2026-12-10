@@ -9,6 +9,7 @@
   "scripts": {
     "lint": "eslint src",
     "lint:fix": "eslint src --fix",
+    "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
     "build": "vite --mode production build",
     "dev": "export NODE_ENV=development; vite --mode development build",
@@ -30,7 +31,8 @@
     "@vue/tsconfig": "^0.9.1",
     "typescript": "^6.0.3",
     "vite": "^7.3.5",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.1"
   },
   "overrides": {
     "minimatch": "^11.0.10"
