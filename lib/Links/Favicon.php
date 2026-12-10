@@ -348,7 +348,6 @@ final class Favicon {
 		ob_start();
 		imagepng($image);
 		$png = ob_get_clean();
-		imagedestroy($image);
 
 		return is_string($png) && str_starts_with($png, "\x89PNG") ? $png : null;
 	}
