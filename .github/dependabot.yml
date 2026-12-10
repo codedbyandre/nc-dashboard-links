@@ -1,0 +1,58 @@
+# SPDX-FileCopyrightText: 2026 André Wiesehoff
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Weekly version updates. Security updates are switched on in the repository settings
+# and open their own pull requests as soon as an advisory has a fix.
+#
+# js/ holds the built bundles and is committed. An npm pull request changes only
+# package.json and package-lock.json, so the Node workflow fails until someone runs
+# `npm ci && npm run build` on that branch and commits js/. See README.md, Develop.
+
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # Leave a new release a week to be pulled or fixed before it lands here.
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore(deps)
+      prefix-development: chore(deps-dev)
+    groups:
+      npm-minor-and-patch:
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: composer
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore(deps)
+      prefix-development: chore(deps-dev)
+    groups:
+      composer-minor-and-patch:
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+    groups:
+      github-actions:
+        patterns:
+          - '*'

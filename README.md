@@ -56,10 +56,15 @@ Fetch favicon runs only when an administrator presses the button. The server req
 ```sh
 composer install
 composer test
+composer psalm
 npm ci
 npm run lint
+npm run typecheck
+npm test
 npm run build
 ```
+
+`js/` holds the built bundles and is committed. CI runs `npm run build` and fails when `js/` differs from the committed files. Dependabot opens weekly update pull requests. An npm update changes only `package.json` and `package-lock.json`: check out its branch, run `npm ci && npm run build`, and commit `js/` before merging.
 
 The admin API is in [docs/api.md](docs/api.md). Publishing to the App Store is in [docs/publish.md](docs/publish.md).
 

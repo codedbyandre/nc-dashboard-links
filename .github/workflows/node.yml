@@ -40,3 +40,14 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      # js/ is committed and shipped as it is. A change to src/ or to the npm
+      # dependencies, including a Dependabot update, must come with a rebuilt js/.
+      - name: Committed bundle matches the build
+        run: |
+          if [ -n "$(git status --porcelain -- js/)" ]; then
+            git status --short -- js/
+            git diff --stat -- js/
+            echo "::error::js/ differs from npm run build. Run npm ci && npm run build and commit js/."
+            exit 1
+          fi
