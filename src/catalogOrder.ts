@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 André Wiesehoff
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { Category, Row } from './types.ts'
+import type { Category, FieldError, Row } from './types.ts'
 
 /** -1 moves up, 1 moves down */
 export type Direction = -1 | 1
@@ -95,6 +95,29 @@ export function moveCategory(categories: readonly Category[], index: number, dir
 		return [...categories]
 	}
 	return swapped(categories, index, index + direction)
+}
+
+/**
+ * Category errors follow two categories that swap places. Other errors keep their index.
+ *
+ * @param errors Field errors, category errors have field `category`
+ * @param first Category index
+ * @param second Category index
+ * @return A new list
+ */
+export function swapCategoryErrors(errors: readonly FieldError[], first: number, second: number): FieldError[] {
+	return errors.map((error) => {
+		if (error.field !== 'category') {
+			return error
+		}
+		if (error.index === first) {
+			return { ...error, index: second }
+		}
+		if (error.index === second) {
+			return { ...error, index: first }
+		}
+		return error
+	})
 }
 
 /**

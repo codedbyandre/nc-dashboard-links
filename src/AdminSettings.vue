@@ -181,7 +181,7 @@ import NcSettingsSection from '@nextcloud/vue/components/NcSettingsSection'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import IconField from './IconField.vue'
 import { axiosBody, axiosStatus } from './axiosError.ts'
-import { canMoveCategory, canMoveLink, lastIndexFor, linkIndicesFor, linksInGroupOrder, moveCategory, moveLink } from './catalogOrder.ts'
+import { canMoveCategory, canMoveLink, lastIndexFor, linkIndicesFor, linksInGroupOrder, moveCategory, moveLink, swapCategoryErrors } from './catalogOrder.ts'
 import { normalizeHttps } from './https.ts'
 
 import '@nextcloud/password-confirmation/style.css'
@@ -422,13 +422,17 @@ function moveRow(index: number, direction: Direction): void {
 }
 
 /**
- * Its links keep their categoryId and move along.
+ * Its links keep their categoryId and move along. So does a category error from the last Save.
  *
  * @param categoryIndex Index into the category list
  * @param direction -1 up, 1 down
  */
 function moveGroup(categoryIndex: number, direction: Direction): void {
+	if (!canMoveCategory(catalog.value.categories, categoryIndex, direction)) {
+		return
+	}
 	catalog.value.categories = moveCategory(catalog.value.categories, categoryIndex, direction)
+	fieldErrors.value = swapCategoryErrors(fieldErrors.value, categoryIndex, categoryIndex + direction)
 }
 
 /**
