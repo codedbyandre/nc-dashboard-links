@@ -1,13 +1,16 @@
 // SPDX-FileCopyrightText: 2026 André Wiesehoff
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { Row } from './types.ts'
+import type { Category, Row } from './types.ts'
 
 import { describe, expect, it } from 'vitest'
 import {
+	canMoveCategory,
 	canMoveLink,
 	lastIndexFor,
 	linkIndicesFor,
+	linksInGroupOrder,
+	moveCategory,
 	moveLink,
 } from './catalogOrder.ts'
 
@@ -28,11 +31,20 @@ function link(id: string, categoryId: string | null = null): Row {
 }
 
 /**
- * @param items Links
+ * @param id Category id, also used as title
+ */
+function category(id: string): Category {
+	return { id, title: id }
+}
+
+/**
+ * @param items Links or categories
  */
 function ids(items: readonly { id: string }[]): string[] {
 	return items.map((item) => item.id)
 }
+
+const categories = [category('tools'), category('people'), category('help')]
 
 // Default, tools and people links mixed in one flat list, as the editor can leave it.
 const links = [
@@ -91,5 +103,77 @@ describe('canMoveLink and moveLink', () => {
 		expect(canMoveLink(links, 7, -1)).toBe(false)
 		expect(canMoveLink(links, -1, 1)).toBe(false)
 		expect(ids(moveLink(links, 7, -1))).toEqual(ids(links))
+	})
+})
+
+describe('canMoveCategory and moveCategory', () => {
+	it('does not move the first category up', () => {
+		expect(canMoveCategory(categories, 0, -1)).toBe(false)
+		expect(ids(moveCategory(categories, 0, -1))).toEqual(['tools', 'people', 'help'])
+	})
+
+	it('does not move the last category down', () => {
+		expect(canMoveCategory(categories, 2, 1)).toBe(false)
+		expect(ids(moveCategory(categories, 2, 1))).toEqual(['tools', 'people', 'help'])
+	})
+
+	it('moves a middle category in both directions', () => {
+		expect(canMoveCategory(categories, 1, -1)).toBe(true)
+		expect(canMoveCategory(categories, 1, 1)).toBe(true)
+		expect(ids(moveCategory(categories, 1, -1))).toEqual(['people', 'tools', 'help'])
+		expect(ids(moveCategory(categories, 1, 1))).toEqual(['tools', 'help', 'people'])
+	})
+
+	it('moves the first category down and the last one up', () => {
+		expect(ids(moveCategory(categories, 0, 1))).toEqual(['people', 'tools', 'help'])
+		expect(ids(moveCategory(categories, 2, -1))).toEqual(['tools', 'help', 'people'])
+	})
+
+	it('does not move an index outside the list', () => {
+		expect(canMoveCategory(categories, -1, 1)).toBe(false)
+		expect(canMoveCategory(categories, 3, -1)).toBe(false)
+		expect(canMoveCategory([], 0, 1)).toBe(false)
+	})
+
+	it('leaves the input list and the links as they were', () => {
+		const linksBefore = links.map((row) => ({ ...row }))
+		const moved = moveCategory(categories, 1, -1)
+
+		expect(ids(categories)).toEqual(['tools', 'people', 'help'])
+		expect(links).toEqual(linksBefore)
+		expect(ids(linksInGroupOrder(links, moved))).toEqual(['intranet', 'mail', 'hr', 'payroll', 'wiki', 'jira', 'git'])
+	})
+})
+
+describe('linksInGroupOrder', () => {
+	it('puts Default first, then each category in list order, and keeps the order within a group', () => {
+		expect(ids(linksInGroupOrder(links, categories))).toEqual(['intranet', 'mail', 'wiki', 'jira', 'git', 'hr', 'payroll'])
+	})
+
+	it('puts links with an unknown categoryId last and keeps their order', () => {
+		const mixed = [
+			link('orphan-a', 'gone'),
+			link('hr', 'people'),
+			link('orphan-b', 'lost'),
+			link('intranet'),
+			link('wiki', 'tools'),
+		]
+
+		expect(ids(linksInGroupOrder(mixed, categories))).toEqual(['intranet', 'wiki', 'hr', 'orphan-a', 'orphan-b'])
+	})
+
+	it('keeps the order without categories and returns a new list', () => {
+		const flat = [link('b'), link('a'), link('c')]
+		const ordered = linksInGroupOrder(flat, [])
+
+		expect(ids(ordered)).toEqual(['b', 'a', 'c'])
+		expect(ordered).not.toBe(flat)
+	})
+
+	it('keeps the rows themselves', () => {
+		const ordered = linksInGroupOrder(links, categories)
+
+		expect(ordered[0]).toBe(links[1])
+		expect(ordered).toHaveLength(links.length)
 	})
 })

@@ -12,13 +12,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
-### Security
+### Added
 
-- The admin settings page ships DOMPurify 3.5.1. Versions before 3.5.0 are affected by [GHSA-hrxw-jjj6-2g2j](https://github.com/advisories/GHSA-hrxw-jjj6-2g2j).
+- Move up and Move down for each category in the admin settings. The Dashboard tile and All links show the categories in that order. Phone and desktop clients receive the links in the same order: links without a category first, then each category.
 
 ### Changed
 
 - Updated the npm and Composer dependencies, including `@nextcloud/vue` 9.15.0 and Vue 3.5.47.
+
+### Security
+
+- The admin settings page ships DOMPurify 3.5.1. Versions before 3.5.0 are affected by [GHSA-hrxw-jjj6-2g2j](https://github.com/advisories/GHSA-hrxw-jjj6-2g2j).
 
 ## 1.2.0 - 2026-11-16
 

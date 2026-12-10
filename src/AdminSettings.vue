@@ -56,9 +56,23 @@
 					:label="t('dashboard_links', 'Category')"
 					:modelValue="group.category.title"
 					@update:modelValue="setCategoryTitle(group.category, $event)" />
-				<NcButton variant="tertiary" @click="removeCategory(group.category)">
-					{{ t('dashboard_links', 'Remove') }}
-				</NcButton>
+				<div class="dashboard-links-row-actions">
+					<NcButton
+						variant="tertiary"
+						:disabled="!canMoveCategory(catalog.categories, group.categoryIndex, -1)"
+						@click="moveGroup(group.categoryIndex, -1)">
+						{{ t('dashboard_links', 'Move up') }}
+					</NcButton>
+					<NcButton
+						variant="tertiary"
+						:disabled="!canMoveCategory(catalog.categories, group.categoryIndex, 1)"
+						@click="moveGroup(group.categoryIndex, 1)">
+						{{ t('dashboard_links', 'Move down') }}
+					</NcButton>
+					<NcButton variant="tertiary" @click="removeCategory(group.category)">
+						{{ t('dashboard_links', 'Remove') }}
+					</NcButton>
+				</div>
 			</div>
 			<p class="dashboard-links-kicker">
 				{{ t('dashboard_links', 'Links') }}
@@ -167,7 +181,7 @@ import NcSettingsSection from '@nextcloud/vue/components/NcSettingsSection'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import IconField from './IconField.vue'
 import { axiosBody, axiosStatus } from './axiosError.ts'
-import { canMoveLink, lastIndexFor, linkIndicesFor, moveLink } from './catalogOrder.ts'
+import { canMoveCategory, canMoveLink, lastIndexFor, linkIndicesFor, linksInGroupOrder, moveCategory, moveLink } from './catalogOrder.ts'
 import { normalizeHttps } from './https.ts'
 
 import '@nextcloud/password-confirmation/style.css'
@@ -175,6 +189,8 @@ import '@nextcloud/password-confirmation/style.css'
 interface Group {
 	/** Null is the Default group of links without a category */
 	category: Category | null
+	/** Index into the category list, -1 for Default */
+	categoryIndex: number
 	/** Indices into the flat link list */
 	linkIndices: number[]
 }
@@ -212,8 +228,9 @@ onMounted(async () => {
 	}
 })
 
-const groups = computed<Group[]>(() => [null, ...catalog.value.categories].map((category) => ({
+const groups = computed<Group[]>(() => [null, ...catalog.value.categories].map((category, position) => ({
 	category,
+	categoryIndex: position - 1,
 	linkIndices: linkIndicesFor(catalog.value.links, category?.id ?? null),
 })))
 
@@ -355,7 +372,7 @@ function blankLink(row: Row): boolean {
 }
 
 /**
- * PUT envelope from the editor.
+ * PUT envelope from the editor. Links go in group order, which phone and desktop clients show.
  *
  * @param envelope Editor catalog
  */
@@ -368,7 +385,7 @@ function wireEnvelope(envelope: CatalogEnvelope): CatalogEnvelope {
 			id: category.id,
 			title: category.title,
 		})),
-		links: envelope.links.filter((row) => !blankLink(row)).map(wireRow),
+		links: linksInGroupOrder(envelope.links, envelope.categories).filter((row) => !blankLink(row)).map(wireRow),
 	}
 }
 
@@ -405,6 +422,16 @@ function moveRow(index: number, direction: Direction): void {
 }
 
 /**
+ * Its links keep their categoryId and move along.
+ *
+ * @param categoryIndex Index into the category list
+ * @param direction -1 up, 1 down
+ */
+function moveGroup(categoryIndex: number, direction: Direction): void {
+	catalog.value.categories = moveCategory(catalog.value.categories, categoryIndex, direction)
+}
+
+/**
  * Append a named category.
  */
 function addCategory(): void {
@@ -437,6 +464,10 @@ async function save(): Promise<void> {
 	} catch {
 		return
 	}
+
+	// The PUT sends the links in group order. The editor list takes the same order, so the
+	// row index of a field error names the same link. The groups on screen do not change.
+	catalog.value.links = linksInGroupOrder(catalog.value.links, catalog.value.categories)
 
 	const local = localProblems()
 	fieldErrors.value = local

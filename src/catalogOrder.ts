@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 André Wiesehoff
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { Row } from './types.ts'
+import type { Category, Row } from './types.ts'
 
 /** -1 moves up, 1 moves down */
 export type Direction = -1 | 1
@@ -70,6 +70,57 @@ export function canMoveLink(links: readonly Row[], index: number, direction: Dir
  */
 export function moveLink(links: readonly Row[], index: number, direction: Direction): Row[] {
 	return swapped(links, index, linkNeighbour(links, index, direction))
+}
+
+/**
+ * @param categories Category list
+ * @param index Category index
+ * @param direction -1 up, 1 down
+ */
+export function canMoveCategory(categories: readonly Category[], index: number, direction: Direction): boolean {
+	const target = index + direction
+	return index >= 0 && index < categories.length && target >= 0 && target < categories.length
+}
+
+/**
+ * Swap a category with its neighbour. Links keep their categoryId, so they move with their category.
+ *
+ * @param categories Category list
+ * @param index Category index
+ * @param direction -1 up, 1 down
+ * @return A new list. It has the same order when the category cannot move.
+ */
+export function moveCategory(categories: readonly Category[], index: number, direction: Direction): Category[] {
+	if (!canMoveCategory(categories, index, direction)) {
+		return [...categories]
+	}
+	return swapped(categories, index, index + direction)
+}
+
+/**
+ * Links in the order the groups are shown: Default first, then each category in list order.
+ * A group keeps the order of its links. A link with an unknown categoryId goes to the end.
+ *
+ * @param links Flat link list
+ * @param categories Category list
+ * @return A new list
+ */
+export function linksInGroupOrder(links: readonly Row[], categories: readonly Category[]): Row[] {
+	const rank = new Map<string, number>()
+	categories.forEach((category, index) => {
+		if (!rank.has(category.id)) {
+			rank.set(category.id, index + 1)
+		}
+	})
+	const unknown = categories.length + 1
+	return links
+		.map((row, index) => ({
+			row,
+			index,
+			rank: row.categoryId === null ? 0 : (rank.get(row.categoryId) ?? unknown),
+		}))
+		.sort((left, right) => left.rank - right.rank || left.index - right.index)
+		.map(({ row }) => row)
 }
 
 /**

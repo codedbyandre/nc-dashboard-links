@@ -38,6 +38,8 @@ The body is `{revision, title, icon, categories, links}`:
 
 A category is `{id, title}`. A link is `{id, title, href, icon, categoryId, enabled, newTab}`. `categoryId` is null for the default list. `icon` is null, a stored file name, or a `core:` Nextcloud icon. `newTab` opens the link in a new browser tab. It is optional and false when left out. Do not send `importance`, `featured`, `normal`, or `reference`. Ids are lowercase UUIDv4 minted by the client. Keep the id when editing a row. Mint a new one when adding.
 
+The order of `categories` is the order of the category headings on the Dashboard tile and on All links. Links without a category come first and get no heading. Phone and desktop clients receive one list in the order of `links`. The admin editor saves `links` in the order of its groups: links without a category first, then the links of each category in the order of `categories`.
+
 `200` returns the saved catalog. Saving the catalog that is already stored succeeds and writes nothing, even if `revision` is stale.
 
 `400` returns `{ "errors": [ { "index": 2, "field": "href", "message": "…" } ] }`. Every field error is collected.
