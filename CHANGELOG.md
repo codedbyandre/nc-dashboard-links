@@ -10,13 +10,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
-
-### Fixed
-
-- Converting an ICO favicon no longer calls `imagedestroy()`, which PHP 8.5 deprecates.
-
-## 1.3.0 - 2026-12-10
+## 1.3.0 - 2026-12-15
 
 ### Added
 
@@ -25,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Updated the npm and Composer dependencies, including `@nextcloud/vue` 9.15.0 and Vue 3.5.47.
+
+### Fixed
+
+- Converting an ICO favicon no longer calls `imagedestroy()`, which PHP 8.5 deprecates.
 
 ### Security
 
